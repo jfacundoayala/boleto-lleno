@@ -1,7 +1,7 @@
 # Boleto Lleno — un boleto de café que solo se entrega si su plata ya está apartada
 
 > [!NOTE]
-> **Por qué existe:** tarea del **Pura Vida Bootcamp** (Stellar), consigna "Primer contrato inteligente en Stellar". Es un ejercicio del curso, en Testnet.
+> **Por qué existe:** tarea de la **semana 2 del Pura Vida Bootcamp** (Stellar), consigna "Primer contrato inteligente en Stellar". Es un ejercicio del curso, en Testnet.
 
 > Un contrato en Stellar donde el productor aparta la plata antes de medir el café, así ningún recolector recibe un boleto vacío.
 
