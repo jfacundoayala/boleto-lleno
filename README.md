@@ -40,6 +40,9 @@ No encontré un caso probado de boletos sin pagar y no digo que sea lo común. L
 | Demo en la red | [Contrato creado](https://stellar.expert/explorer/testnet/tx/b44c1ecac254f33af95610ae634969bd40c2eab50340c89978f27db18c6e4f91) · [carga](https://stellar.expert/explorer/testnet/tx/02980e603ba46c6e3e43fe398bbffe16912f88ae928be15689c40c72e7585d1c) · [entrega](https://stellar.expert/explorer/testnet/tx/5fc949b94da576506f2360c06742398bbc3b83f7e35b44c069a99c6e4afd9f30) · [retiro](https://stellar.expert/explorer/testnet/tx/f0b96ea8c1cd39b9ac4b92c6e4fd85b91f0ff5e739a1074879c888ecca61ef87) · [cobro](https://stellar.expert/explorer/testnet/tx/afe4666a075b7ea546c2c29ebfddec07dd982e95d28be865f4a10591f388edf3) (recorrido completo abajo) |
 | Docs | [Cambios entre versiones](CHANGELOG.md) · [tests](src/test) |
 
+> [!NOTE]
+> El contrato desplegado es la versión anterior (v3.0.0); los arreglos de la revisión del 10/12/2026 (errores 8 y 9, consultas que renuevan el contrato) llegan con el próximo despliegue.
+
 ## Qué hace
 
 ```mermaid
@@ -86,6 +89,10 @@ Por eso la plata del contrato siempre alcanza para todos los boletos, los libres
 | 5 `RecolectorInvalido` | El recolector es el propio contrato |
 | 6 `NadaParaCobrar` | Ese recolector no tiene boletos |
 | 7 `MedidorInvalido` | El medidor es el propio contrato |
+| 8 `DemasiadosBoletos` | Libres y entregados juntos pasarían de 4 294 967 295, el tope de un `u32` |
+| 9 `NoIniciado` | Faltan los datos que guarda el constructor (no debería pasar nunca) |
+
+Los errores 8 y 9 son nuevos y todavía no están en el contrato de Testnet ([CHANGELOG.md](CHANGELOG.md)).
 
 </details>
 
@@ -95,7 +102,7 @@ Por eso la plata del contrato siempre alcanza para todos los boletos, los libres
 - **Por qué no pagar directo.** Sería más simple, pero el boleto respeta la costumbre, junta varias entregas en un solo pago y la plata queda apartada desde antes.
 - **Por qué cualquiera puede pedir el cobro.** La plata solo puede ir al recolector. Así otra persona puede pedirlo y pagar la comisión de la red.
 - **Por qué cada entrega lleva un número.** Si el medidor la manda dos veces por error, la segunda falla.
-- **Por qué 1 XLM como mínimo.** Con eso el cobro puede activar la cuenta de quien nunca tuvo una ([CAP-73](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0073.md)). Ese XLM queda de reserva. Los ejemplos usan boletos de 2 XLM solo para probar.
+- **Por qué 1 XLM como mínimo.** Con eso el cobro puede activar la cuenta de quien nunca tuvo una ([CAP-73](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0073.md)). Ese XLM queda de reserva. Alcanza con la reserva de hoy (0,5 XLM, y una cuenta nueva pide el doble). El contrato no puede leer la reserva de la red, así que el mínimo queda fijo y el caso de una reserva más alta está en "Límites". Los ejemplos usan boletos de 2 XLM solo para probar.
 - **Por qué solo XLM.** Nadie elige la moneda, así nadie puede armar uno con una moneda falsa.
 
 </details>
@@ -118,7 +125,7 @@ Por eso la plata del contrato siempre alcanza para todos los boletos, los libres
   Los rechazos no tienen link porque la red los frena antes de mandarlos.
 - **Una recolectora sin cuenta cobró sin firmar nada.** El productor [cargó 1 boleto](https://stellar.expert/explorer/testnet/tx/b474625641e8791549d4bee98c9dcf20caa2d6a464d462847e09dcd00af07836), el medidor [se lo dio a Ana](https://stellar.expert/explorer/testnet/tx/5b355aa194896b4b9a2f7a014921ec1e84c98a170076edc83ebc229a7446be08) y el [cobro](https://stellar.expert/explorer/testnet/tx/8ac2a38f233e633afbe88babea625b697b99fae560024ad6e92be66a51b25047) [creó su cuenta](https://stellar.expert/explorer/testnet/account/GBSOVBN5TFUASEK6TLDTKPME7O5OSITLUD47RG4UBR7W74WGOEGTVHYO) con 2 XLM.
 - **Cambio de medidor probado en la red.** El productor [cargó 4 más](https://stellar.expert/explorer/testnet/tx/8e3213482d86276f38cb976e6e76584e04256811f7e4cd20b618599756b6f599) y [cambió el medidor](https://stellar.expert/explorer/testnet/tx/e1f54140bf09746b3d8b0e9272a307f4f94252cc5945d132e9363a943ccbe4d4). El anterior ya no pudo entregar y el nuevo [le dio 2 a Rosa](https://stellar.expert/explorer/testnet/tx/e5ada3e125e7bc361c937d1483064c2a8b1ada7ed714721ff23fce3a884a3b45). Quedaron 2 boletos libres y 2 de Rosa sin cobrar, para que se vean en la web.
-- **35 tests**, en [`src/test`](src/test), que GitHub corre en cada cambio junto con `cargo fmt` y `clippy`. `azar.rs` hace 25 recorridos de 80 pasos donde la plata del contrato siempre coincide con los boletos.
+- **40 tests**, en [`src/test`](src/test), que GitHub corre en cada cambio junto con `cargo fmt` y `clippy`. `azar.rs` hace 25 recorridos de 80 pasos donde la plata del contrato siempre coincide con los boletos.
 - **Compilado verificado.** GitHub compila el contrato al crear la versión [v3.0.0](https://github.com/jfacundoayala/boleto-lleno/releases/tag/v3.0.0_boleto-lleno_cli28.1.0) y firma de dónde salió. stellar.expert compara el resultado con lo que está en la red y muestra el contrato como verificado, desde el commit [`0541a0b`](https://github.com/jfacundoayala/boleto-lleno/tree/v3.0.0).
 
 ## Por qué blockchain
@@ -202,6 +209,9 @@ Las reglas están todas en `contract.rs`. `storage.rs` es el único que toca los
 - No paga en colones y el XLM cambia de precio. No alcanza para cumplir la ley por sí solo.
 - No devuelve la plata que alguien mande por fuera de `cargar`.
 - Si un recolector pasa mucho sin recibir boletos (entre 30 y 120 días), la red archiva los suyos. La plata no se pierde: el cobro los restaura solo, con una comisión un poco mayor.
+- Lo mismo vale para el contrato si nadie lo usa en 120 días. Cada carga, entrega, cobro, retiro o cambio de medidor lo renueva, y también una consulta (`estado`, `datos` o `boletos`) mandada como transacción. La web solo simula las consultas, así que no lo renueva.
+- Un boleto de 1 XLM alcanza para crear la cuenta del recolector con la reserva de hoy. Si la red la sube, a quien no tiene cuenta el cobro le falla hasta que alguien se la cree por fuera. Sus boletos siguen a su nombre y la plata no se pierde (test `si_la_reserva_sube_el_boleto_espera_a_que_haya_cuenta`). Con boletos de más valor ese margen crece.
+- La cuenta de boletos (libres más entregados) no pasa de 4 294 967 295. Una carga que la pase falla con el error 8, sin mover plata.
 - Es una práctica en Testnet, sin dinero real y sin auditoría profesional. Las versiones anteriores ([CHANGELOG.md](CHANGELOG.md)) siguen en Testnet pero ya no se usan.
 
 ## Licencia
