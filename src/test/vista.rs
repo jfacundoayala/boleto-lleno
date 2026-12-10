@@ -73,6 +73,28 @@ fn renueva_el_ttl() {
     assert_eq!(vida(), (TTL_ESTIRAR_HASTA, TTL_ESTIRAR_HASTA));
 }
 
+// Sin cargas ni entregas, una consulta mandada a la red también renueva el contrato.
+#[test]
+fn una_consulta_renueva_el_ttl_del_contrato() {
+    let p = preparar();
+    p.contrato.cargar(&5);
+    let vida = || p.env.as_contract(&p.contrato.address, || p.env.storage().instance().get_ttl());
+    let pasan_91_dias = || p.env.ledger().with_mut(|l| l.sequence_number += 91 * DIA);
+
+    pasan_91_dias();
+    assert_eq!(vida(), TTL_ESTIRAR_HASTA - 91 * DIA);
+    p.contrato.estado();
+    assert_eq!(vida(), TTL_ESTIRAR_HASTA);
+
+    pasan_91_dias();
+    p.contrato.datos();
+    assert_eq!(vida(), TTL_ESTIRAR_HASTA);
+
+    pasan_91_dias();
+    p.contrato.boletos(&p.rosa);
+    assert_eq!(vida(), TTL_ESTIRAR_HASTA);
+}
+
 // Pasados los 120 días la red archiva los boletos. El cobro los restaura solo.
 #[test]
 fn un_boleto_archivado_se_cobra_igual() {

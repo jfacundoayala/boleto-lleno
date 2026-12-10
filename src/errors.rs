@@ -13,4 +13,6 @@ pub enum Error {
     RecolectorInvalido = 5, // el propio contrato
     NadaParaCobrar = 6,     // el recolector no tiene boletos
     MedidorInvalido = 7,    // el propio contrato
+    DemasiadosBoletos = 8,  // la cuenta de boletos no entra en u32
+    NoIniciado = 9,         // faltan los datos del contrato
 }

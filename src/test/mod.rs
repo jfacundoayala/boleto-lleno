@@ -89,7 +89,7 @@ impl Prueba {
     fn lleno(&self) -> bool {
         let e = self.contrato.estado();
         let plata = self.xlm.balance(&self.contrato.address);
-        plata >= VALOR * i128::from(e.libres + e.entregados)
+        plata >= VALOR * (i128::from(e.libres) + i128::from(e.entregados))
     }
 
     // A partir de acá solo vale la firma de `quien` para esta llamada exacta.
