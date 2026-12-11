@@ -131,6 +131,29 @@ fn el_cobro_crea_la_cuenta_de_quien_no_tenia() {
     assert_eq!(p.xlm.balance(&rosa), VALOR_MINIMO);
 }
 
+// Si la red sube la reserva a 1 XLM, crear una cuenta pide 2 y un boleto de 1 no
+// alcanza. El cobro falla, pero el boleto sigue a nombre de Ana y lo cobra cuando
+// ya tiene cuenta.
+#[test]
+fn si_la_reserva_sube_el_boleto_espera_a_que_haya_cuenta() {
+    let p = preparar();
+    p.env.ledger().set_base_reserve(10_000_000);
+    let id = xdr::AccountId(xdr::PublicKey::PublicKeyTypeEd25519(xdr::Uint256([8; 32])));
+    let ana = Address::try_from_val(&p.env, &xdr::ScAddress::Account(id)).unwrap();
+    let id = p.env.register(BoletoLleno, (&p.productor, &p.medidor, VALOR_MINIMO));
+    let contrato = BoletoLlenoClient::new(&p.env, &id);
+
+    contrato.cargar(&1);
+    contrato.entregar(&1, &ana, &1);
+    assert!(contrato.try_cobrar(&ana).is_err());
+    assert_eq!(contrato.boletos(&ana), 1);
+    assert_eq!(p.xlm.balance(&id), VALOR_MINIMO);
+
+    cuenta_con_xlm(&p.env, 8, 20_000_000); // alguien le crea la cuenta por fuera
+    assert_eq!(contrato.cobrar(&ana), VALOR_MINIMO);
+    assert_eq!(contrato.boletos(&ana), 0);
+}
+
 // Sin ninguna firma, la plata llega igual a Rosa y a nadie más.
 #[test]
 fn cualquiera_puede_pedir_el_cobro_pero_le_llega_al_recolector() {

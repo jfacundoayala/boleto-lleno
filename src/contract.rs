@@ -72,7 +72,9 @@ impl BoletoLlenoInterface for BoletoLleno {
         }
 
         let mut estado = storage::leer_estado(&env);
-        estado.libres += boletos;
+        // libres + entregados tiene que entrar en u32, así ninguna entrega se pasa
+        sumar(sumar(estado.libres, estado.entregados)?, boletos)?;
+        estado.libres = sumar(estado.libres, boletos)?;
         storage::guardar_estado(&env, &estado);
         mover(&env, &datos, &datos.productor, &env.current_contract_address(), boletos);
         Cargado { boletos }.publish(&env);
@@ -86,7 +88,7 @@ impl BoletoLlenoInterface for BoletoLleno {
         }
 
         let mut estado = storage::leer_estado(&env);
-        if numero != estado.ultima + 1 {
+        if Some(numero) != estado.ultima.checked_add(1) {
             return Err(Error::NumeroInvalido);
         }
         if recolector == env.current_contract_address() {
@@ -96,11 +98,11 @@ impl BoletoLlenoInterface for BoletoLleno {
             return Err(Error::SinLibres); // acá está la idea: no hay boleto vacío
         }
 
+        let suyos = sumar(storage::leer_boletos(&env, &recolector), boletos)?;
         estado.libres -= boletos;
-        estado.entregados += boletos;
+        estado.entregados = sumar(estado.entregados, boletos)?;
         estado.ultima = numero;
         storage::guardar_estado(&env, &estado);
-        let suyos = storage::leer_boletos(&env, &recolector) + boletos;
         storage::guardar_boletos(&env, &recolector, suyos);
 
         Entregado { recolector, numero, boletos }.publish(&env);
@@ -158,19 +160,27 @@ impl BoletoLlenoInterface for BoletoLleno {
         Ok(())
     }
 
-    // consultas
+    // consultas: también renuevan el tiempo de vida del contrato
 
     fn boletos(env: Env, recolector: Address) -> u32 {
+        storage::renovar_contrato(&env);
         storage::leer_boletos(&env, &recolector)
     }
 
     fn estado(env: Env) -> Estado {
+        storage::renovar_contrato(&env);
         storage::leer_estado(&env)
     }
 
     fn datos(env: Env) -> Datos {
+        storage::renovar_contrato(&env);
         storage::leer_datos(&env)
     }
+}
+
+// Suma dos cuentas de boletos. Si no entra en u32 devuelve un error, en vez de abortar.
+fn sumar(a: u32, b: u32) -> Result<u32, Error> {
+    a.checked_add(b).ok_or(Error::DemasiadosBoletos)
 }
 
 fn mover(env: &Env, datos: &Datos, de: &Address, para: &Address, boletos: u32) -> i128 {
